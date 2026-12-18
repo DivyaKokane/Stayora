@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+:root {
+  --stayora-ivory: #f7f4ef;
+  --stayora-beige: #e8ddd3;
+  --stayora-taupe: #c8b5a8;
+  --stayora-terracotta: #b68d79;
+  --stayora-espresso: #40352f;
+  --stayora-espresso-muted: #6e6058;
+  --stayora-navy: #1c2b45;
+  --stayora-white: #ffffff;
+  --stayora-success: #2f6f4e;
+  --stayora-warning: #b5732b;
+  --stayora-danger: #b4433b;
+}
+
+@theme inline {
+  --color-ivory: var(--stayora-ivory);
+  --color-beige: var(--stayora-beige);
+  --color-taupe: var(--stayora-taupe);
+  --color-terracotta: var(--stayora-terracotta);
+  --color-espresso: var(--stayora-espresso);
+  --color-espresso-muted: var(--stayora-espresso-muted);
+  --color-navy: var(--stayora-navy);
+  --color-pure-white: var(--stayora-white);
+  --color-success: var(--stayora-success);
+  --color-warning: var(--stayora-warning);
+  --color-danger: var(--stayora-danger);
+
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  --font-heading: "Manrope Variable", "Manrope", system-ui, -apple-system, sans-serif;
+  --font-serif-editorial: "Playfair Display Variable", "Playfair Display", Georgia, serif;
+
+  --shadow-soft: 0 4px 20px -2px rgba(64, 53, 47, 0.06);
+  --shadow-card: 0 10px 30px -6px rgba(64, 53, 47, 0.08);
+  --shadow-floating: 0 16px 40px -8px rgba(28, 43, 69, 0.14);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--stayora-ivory);
+    color: var(--stayora-espresso);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    color: var(--stayora-espresso);
+  }
+}
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--stayora-ivory);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--stayora-taupe);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--stayora-terracotta);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-serif-editorial);
+}
+
+/* Smooth Stayora Editorial Animations */
+@keyframes stayoraFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stayoraScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stayoraFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes stayoraFloatReverse {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(7px);
+  }
+}
+
+@keyframes stayoraKenBurns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.07);
+  }
+}
+
+.animate-fade-up {
+  animation: stayoraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-1 {
+  animation: stayoraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.animate-fade-up-2 {
+  animation: stayoraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.animate-fade-up-3 {
+  animation: stayoraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+.animate-scale-in {
+  animation: stayoraScaleIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.animate-float-slow {
+  animation: stayoraFloatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: stayoraFloatReverse 7s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: stayoraKenBurns 18s ease-in-out infinite alternate;
+}
+
+@keyframes stayoraMarqueeLeft {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes stayoraMarqueeRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee-left {
+  animation: stayoraMarqueeLeft 36s linear infinite;
+}
+
+.animate-marquee-right {
+  animation: stayoraMarqueeRight 38s linear infinite;
+}
+
+.group\/marquee:hover .animate-marquee-left,
+.group\/marquee:hover .animate-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-up-1,
+  .animate-fade-up-2,
+  .animate-fade-up-3,
+  .animate-scale-in,
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-ken-burns,
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none !important;
+  }
+}
