@@ -16,28 +16,28 @@ const HERO_ARCHES = [
     locality: "Panvel",
     caption: "Student & Transit Hub",
     image: "/images/shared-flat-room.jpg",
-    heightClass: "h-48 sm:h-64 lg:h-[52vh]",
+    heightClass: "h-48 sm:h-64 lg:h-[46vh] lg:max-h-[430px]",
     speed: -35,
   },
   {
     locality: "Kamothe",
     caption: "Calm Academic Node",
     image: "/images/hostel-twin-room.jpg",
-    heightClass: "h-56 sm:h-72 lg:h-[62vh]",
+    heightClass: "h-56 sm:h-72 lg:h-[54vh] lg:max-h-[500px]",
     speed: -60,
   },
   {
     locality: "Belapur",
     caption: "CBD & Corporate Stays",
     image: "/images/flat-living-room.jpg",
-    heightClass: "h-48 sm:h-60 lg:h-[48vh]",
+    heightClass: "h-48 sm:h-60 lg:h-[42vh] lg:max-h-[390px]",
     speed: -24,
   },
   {
     locality: "Kharghar",
     caption: "Co-living & PGs",
     image: "/images/coliving-studio.jpg",
-    heightClass: "h-52 sm:h-68 lg:h-[56vh]",
+    heightClass: "h-52 sm:h-68 lg:h-[49vh] lg:max-h-[460px]",
     speed: -48,
   },
 ];
@@ -141,14 +141,14 @@ export function HeroArchSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden bg-ivory pt-6 pb-12 sm:pt-10 sm:pb-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-between"
+      className="relative overflow-hidden pt-5 pb-10 sm:pt-7 sm:pb-12 lg:pt-5 lg:pb-8 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-between"
     >
       {/* Subtle architectural warm backdrop */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(232,221,211,0.55),_transparent_65%)]" />
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 flex-1 flex flex-col justify-center">
+      <div className="relative mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 flex-1 flex flex-col justify-center">
         {/* 4 Architectural Arch Frames + Giant Overlapping Wordmark */}
-        <div className="relative mx-auto w-full pt-2 pb-6 sm:pb-10">
+        <div className="relative mx-auto w-full pt-1 pb-5 sm:pb-7">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5 items-end">
             {HERO_ARCHES.map((arch) => (
               <div

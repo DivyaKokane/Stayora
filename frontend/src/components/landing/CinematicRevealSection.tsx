@@ -81,7 +81,7 @@ export function CinematicRevealSection() {
 
   return (
     <section ref={sectionRef} className="py-10 sm:py-16 overflow-hidden">
-      <div className="cinematic-bg-frame relative mx-auto min-h-[540px] sm:min-h-[620px] w-full overflow-hidden bg-espresso">
+      <div className="cinematic-bg-frame relative mx-auto flex items-center min-h-[540px] sm:min-h-[600px] w-full overflow-hidden bg-espresso">
         <Image
           src="/images/flat-living-room.jpg"
           alt="Realistic Indian furnished apartment living space"

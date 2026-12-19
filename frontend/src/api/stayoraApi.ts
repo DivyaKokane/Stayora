@@ -23,6 +23,8 @@ import type {
 
 export const DEMO_OTP_CODE = "123456";
 export const OTP_EXPIRY_SECONDS = 60;
+export const ADMIN_SECRET_KEY = "STAYORA-ADMIN-2026";
+export const SOLE_ADMIN_USER = DEMO_USERS_BY_ROLE.admin;
 
 export type AuthMode = "login" | "signup";
 
@@ -121,17 +123,19 @@ export const stayoraApi = {
         (u) => u.phone.replace(/\D/g, "").slice(-10) === digits
       );
 
+      if (existing?.role === "admin") {
+        throw new Error(
+          "Admin access uses the dedicated Admin Secret Key portal, not mobile OTP login."
+        );
+      }
+
       if (mode === "login") {
         if (!existing) {
           throw new Error(
             "No Stayora account found for this mobile number. Switch to Sign Up to register."
           );
         }
-        if (
-          expectedRole &&
-          existing.role !== "admin" &&
-          existing.role !== expectedRole
-        ) {
+        if (expectedRole && existing.role !== expectedRole) {
           throw new Error(
             `This mobile number is registered as a ${existing.role}. Please go back to Role Selection to continue as ${existing.role}.`
           );
@@ -175,9 +179,20 @@ export const stayoraApi = {
         if (!input.existingUser) {
           throw new Error("Account lookup failed. Please try signing up.");
         }
+        if (input.existingUser.role === "admin") {
+          throw new Error(
+            "Admin access uses the dedicated Admin Secret Key portal."
+          );
+        }
         return createApiResponse(
           input.existingUser,
           "Logged in after OTP verification."
+        );
+      }
+
+      if (input.role === "admin") {
+        throw new Error(
+          "Only one authorized Admin account exists. Use the Admin Secret Key portal."
         );
       }
 
@@ -196,6 +211,23 @@ export const stayoraApi = {
       return createApiResponse(
         createdUser,
         "Mobile verified. Continue to profile setup."
+      );
+    },
+
+    async verifyAdminSecretKey(secretKey: string): Promise<ApiResponse<AuthUser>> {
+      await simulateLatency(220);
+      const trimmed = secretKey.trim();
+      if (!trimmed) {
+        throw new Error("Please enter the Admin Secret Key.");
+      }
+      if (trimmed !== ADMIN_SECRET_KEY) {
+        throw new Error(
+          "Invalid Admin Secret Key. Only Stayora's single authorized administrator may enter."
+        );
+      }
+      return createApiResponse(
+        SOLE_ADMIN_USER,
+        "Admin Secret Key verified. Welcome to Moderation Console."
       );
     },
   },
@@ -360,6 +392,16 @@ export const stayoraApi = {
         "Property details updated."
       );
     },
+
+    async remove(
+      propertyId: string
+    ): Promise<ApiResponse<{ propertyId: string }>> {
+      await simulateLatency(160);
+      return createApiResponse(
+        { propertyId },
+        "Vacancy deleted permanently."
+      );
+    },
   },
 
   enquiries: {
@@ -468,17 +510,23 @@ export const stayoraApi = {
   admin: {
     async reviewListing(
       propertyId: string,
-      decision: "approved" | "rejected",
+      decision: "approved" | "rejected" | "changes_requested" | "suspended",
       rejectionReason?: string
     ): Promise<
       ApiResponse<{
         propertyId: string;
-        decision: "approved" | "rejected";
+        decision: "approved" | "rejected" | "changes_requested" | "suspended";
         rejectionReason?: string;
         reviewedAt: string;
       }>
     > {
       await simulateLatency(160);
+      const messages = {
+        approved: "Listing approved and published.",
+        rejected: "Listing rejected with feedback.",
+        changes_requested: "Changes requested from property provider.",
+        suspended: "Listing suspended from public search.",
+      };
       return createApiResponse(
         {
           propertyId,
@@ -486,9 +534,7 @@ export const stayoraApi = {
           rejectionReason,
           reviewedAt: new Date().toISOString(),
         },
-        decision === "approved"
-          ? "Listing approved and published."
-          : "Listing rejected with feedback."
+        messages[decision]
       );
     },
 

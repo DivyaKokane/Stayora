@@ -29,6 +29,10 @@ interface FilterSidebarProps {
 
 const OCCUPANCY_OPTIONS: Array<OccupancyPreference | "All"> = [
   "All",
+  "Male",
+  "Female",
+  "Family",
+  "Anyone",
   "Students",
   "Working Professionals",
   "Students & Professionals",

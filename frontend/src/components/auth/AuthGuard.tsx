@@ -28,6 +28,9 @@ export function AuthGuard({
   const pathname = usePathname();
   const { currentUser, preferences, isHydrated } = useStayora();
 
+  const isAdminOnlyRoute =
+    allowedRoles?.length === 1 && allowedRoles[0] === "admin";
+
   const roleMismatch =
     Boolean(currentUser) &&
     Boolean(allowedRoles?.length) &&
@@ -59,6 +62,10 @@ export function AuthGuard({
     if (!isHydrated) return;
 
     if (!currentUser) {
+      if (isAdminOnlyRoute) {
+        router.replace("/admin-login");
+        return;
+      }
       const redirectParam = pathname
         ? `?redirect=${encodeURIComponent(pathname)}`
         : "";
@@ -98,6 +105,7 @@ export function AuthGuard({
   }, [
     isHydrated,
     currentUser,
+    isAdminOnlyRoute,
     roleMismatch,
     needsCustomerProfile,
     needsCustomerPreferences,
@@ -124,7 +132,9 @@ export function AuthGuard({
     needsProviderProfile
   ) {
     const fallbackHref = !currentUser
-      ? "/role-selection"
+      ? isAdminOnlyRoute
+        ? "/admin-login"
+        : "/role-selection"
       : currentUser.role === "provider"
         ? "/provider"
         : currentUser.role === "admin"
@@ -139,14 +149,18 @@ export function AuthGuard({
           </div>
           <h1 className="text-xl font-bold text-espresso">
             {!currentUser
-              ? "OTP Verification Required"
+              ? isAdminOnlyRoute
+                ? "Admin Secret Key Required"
+                : "OTP Verification Required"
               : roleMismatch
                 ? "Restricted Area"
                 : "Finish Your Account Setup"}
           </h1>
           <p className="text-sm text-espresso-muted">
             {!currentUser
-              ? "Please select Customer or Provider and verify your mobile number via OTP."
+              ? isAdminOnlyRoute
+                ? "Enter the Stayora Admin Secret Key to unlock moderation controls."
+                : "Please select Customer or Provider and verify your mobile number via OTP."
               : roleMismatch
                 ? `This section is not available for your current ${currentUser.role} account.`
                 : "Redirecting you to the required step..."}

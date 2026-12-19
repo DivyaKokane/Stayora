@@ -156,9 +156,10 @@ interface StayoraContextValue extends StayoraState {
   addRecentSearch: (item: Omit<RecentSearchItem, "id" | "timestamp">) => void;
   addProperty: (property: Property) => void;
   updateProperty: (propertyId: string, updates: Partial<Property>) => void;
+  deleteProperty: (propertyId: string) => void;
   updateListingDecision: (
     propertyId: string,
-    decision: "approved" | "rejected",
+    decision: "approved" | "rejected" | "changes_requested" | "suspended",
     rejectionReason?: string
   ) => void;
   addEnquiry: (enquiry: Enquiry) => void;
@@ -343,10 +344,32 @@ export function StayoraProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const deleteProperty = useCallback(
+    (propertyId: string) => {
+      const target = readClientState().properties.find(
+        (p) => p.id === propertyId
+      );
+      writeClientState((prev) => ({
+        ...prev,
+        properties: prev.properties.filter((p) => p.id !== propertyId),
+        favourites: prev.favourites.filter((id) => id !== propertyId),
+      }));
+      pushNotification({
+        title: "Vacancy Deleted",
+        message: target
+          ? `${target.title} has been removed from your listings.`
+          : "Property vacancy removed.",
+        type: "listing",
+        linkHref: "/provider/properties",
+      });
+    },
+    [pushNotification]
+  );
+
   const updateListingDecision = useCallback(
     (
       propertyId: string,
-      decision: "approved" | "rejected",
+      decision: "approved" | "rejected" | "changes_requested" | "suspended",
       rejectionReason?: string
     ) => {
       const reviewedAt = new Date().toISOString();
@@ -358,7 +381,7 @@ export function StayoraProvider({ children }: { children: React.ReactNode }) {
             ...prop,
             status: decision,
             rejectionReason:
-              decision === "rejected" ? rejectionReason : undefined,
+              decision === "approved" ? undefined : rejectionReason,
             verification: {
               ...prop.verification,
               adminReviewStatus:
@@ -369,13 +392,19 @@ export function StayoraProvider({ children }: { children: React.ReactNode }) {
         }),
       }));
 
+      const titleMap = {
+        approved: "Listing Approved",
+        rejected: "Listing Rejected",
+        changes_requested: "Changes Requested",
+        suspended: "Listing Suspended",
+      };
+
       pushNotification({
-        title:
-          decision === "approved" ? "Listing Approved" : "Listing Rejected",
+        title: titleMap[decision],
         message:
           decision === "approved"
             ? "Property listing passed inspection and is now visible in search."
-            : `Listing returned to provider: ${rejectionReason || "Requires clearer details."}`,
+            : `Moderation update: ${rejectionReason || "Requires updated property details."}`,
         type: "listing",
         linkHref:
           decision === "approved"
@@ -601,6 +630,7 @@ export function StayoraProvider({ children }: { children: React.ReactNode }) {
       addRecentSearch,
       addProperty,
       updateProperty,
+      deleteProperty,
       updateListingDecision,
       addEnquiry,
       replyToEnquiry,
@@ -631,6 +661,7 @@ export function StayoraProvider({ children }: { children: React.ReactNode }) {
       addRecentSearch,
       addProperty,
       updateProperty,
+      deleteProperty,
       updateListingDecision,
       addEnquiry,
       replyToEnquiry,

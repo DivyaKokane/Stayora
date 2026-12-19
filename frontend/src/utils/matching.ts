@@ -148,11 +148,32 @@ export function filterAndSortProperties(
       return false;
     }
 
-    if (
-      filters.occupancy !== "All" &&
-      property.occupancyPreference !== filters.occupancy
-    ) {
-      return false;
+    if (filters.occupancy !== "All") {
+      const target = filters.occupancy;
+      const pref = property.occupancyPreference;
+      const matchesOccupancy =
+        target === "Anyone"
+          ? pref === "Anyone" ||
+            pref === "All" ||
+            pref === "Co-ed" ||
+            pref === "Students & Professionals"
+          : target === "Male"
+            ? pref === "Male" ||
+              pref === "Boys Only" ||
+              pref === "Anyone" ||
+              pref === "All"
+            : target === "Female"
+              ? pref === "Female" ||
+                pref === "Girls Only" ||
+                pref === "Anyone" ||
+                pref === "All"
+              : target === "Family"
+                ? pref === "Family" || pref === "Anyone" || pref === "All"
+                : pref === target;
+
+      if (!matchesOccupancy) {
+        return false;
+      }
     }
 
     if (

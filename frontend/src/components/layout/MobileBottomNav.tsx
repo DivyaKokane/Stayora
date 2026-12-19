@@ -37,7 +37,9 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { currentUser } = useStayora();
 
-  if (!currentUser || currentUser.role === "admin") return null;
+  if (!currentUser || currentUser.role === "admin" || pathname === "/") {
+    return null;
+  }
 
   const items =
     currentUser.role === "provider"

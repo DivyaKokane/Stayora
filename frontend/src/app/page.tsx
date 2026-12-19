@@ -49,7 +49,7 @@ export default function CinematicLandingPage() {
   }, []);
 
   return (
-    <div ref={containerRef} className="relative bg-ivory overflow-x-clip">
+    <div ref={containerRef} className="relative overflow-x-clip">
       {/* Subtle Top Scroll Progress Bar */}
       <div
         aria-hidden="true"

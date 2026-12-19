@@ -12,7 +12,7 @@ export function Footer() {
 
   return (
     <footer className="mt-16 border-t border-beige bg-pure-white pb-24 md:pb-10">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
             <StayoraLogo href="/" showTagline />
@@ -61,6 +61,11 @@ export function Footer() {
               <li>
                 <Link href="/auth" className="hover:text-navy">
                   Mobile OTP Sign In
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin-login" className="hover:text-navy">
+                  Admin Portal
                 </Link>
               </li>
             </ul>

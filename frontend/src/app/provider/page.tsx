@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,14 +12,18 @@ import {
   Clock,
   MessageSquare,
   PlusCircle,
+  Trash2,
   UserCheck,
 } from "lucide-react";
+import { stayoraApi } from "@/api/stayoraApi";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { ListingStatusBadge } from "@/components/property/ListingStatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
 import { useStayora } from "@/hooks/useStayora";
+import type { Property } from "@/types";
 import { formatInr, formatShortDate } from "@/utils/format";
 
 function ProviderHomeContent() {
@@ -29,7 +33,12 @@ function ProviderHomeContent() {
     providerEnquiries,
     providerVisits,
     unreadNotificationsCount,
+    deleteProperty,
+    pushToast,
   } = useStayora();
+
+  const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   if (!currentUser) return null;
 
@@ -83,7 +92,7 @@ function ProviderHomeContent() {
     currentUser.providerSubtype === "BROKER" ? "Broker" : "PG Owner";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       {/* Top Provider Header */}
       <Card elevated className="p-6 sm:p-8 bg-pure-white">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -215,18 +224,29 @@ function ProviderHomeContent() {
                     <ListingStatusBadge status={prop.status} />
                   </div>
                   <p className="text-xs text-espresso-muted">
-                    {prop.locality}, {prop.city} • {prop.category}
+                    {prop.locality}, {prop.city} • {prop.category} • For{" "}
+                    {prop.occupancyPreference}
                   </p>
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-sm font-extrabold text-navy tabular-nums">
                       {formatInr(prop.monthlyRent)}/mo
                     </span>
-                    <Link
-                      href={`/properties/${prop.id}`}
-                      className="text-xs font-semibold text-navy hover:underline"
-                    >
-                      Preview
-                    </Link>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/properties/${prop.id}`}
+                        className="text-xs font-semibold text-navy hover:underline"
+                      >
+                        Preview
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(prop)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-danger hover:underline cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -328,6 +348,49 @@ function ProviderHomeContent() {
           )}
         </Card>
       </section>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Vacancy"
+        subtitle={deleteTarget?.title}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-espresso-muted leading-relaxed">
+            Are you sure you want to permanently remove this vacancy in{" "}
+            <strong className="text-espresso">{deleteTarget?.locality}</strong>?
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleting}
+              leftIcon={<Trash2 className="h-4 w-4" />}
+              onClick={async () => {
+                if (!deleteTarget) return;
+                setDeleting(true);
+                try {
+                  await stayoraApi.properties.remove(deleteTarget.id);
+                  deleteProperty(deleteTarget.id);
+                  pushToast(`Vacancy "${deleteTarget.title}" deleted.`, "info");
+                  setDeleteTarget(null);
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              Delete Vacancy
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -43,6 +43,12 @@
 
   body {
     background-color: var(--stayora-ivory);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(232, 221, 211, 0.45), transparent 65%),
+      linear-gradient(to right, rgba(200, 181, 168, 0.26) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(200, 181, 168, 0.26) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    background-position: top center, top left, top left;
     color: var(--stayora-espresso);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   KeyRound,
+  Lock,
   LogIn,
   LogOut,
   Phone,
@@ -517,6 +518,17 @@ function MobileOtpAuthInner() {
           </div>
         )}
       </Card>
+
+      <div className="flex items-center justify-center gap-2 pt-1 text-xs text-espresso-muted">
+        <Lock className="h-3.5 w-3.5 text-navy" />
+        <span>Single-admin moderation desk:</span>
+        <Link
+          href="/admin-login"
+          className="font-bold text-navy hover:underline"
+        >
+          Admin Secret Key Login →
+        </Link>
+      </div>
     </div>
   );
 }

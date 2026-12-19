@@ -152,7 +152,7 @@ function SearchContent({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Header & Top Search Row */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -347,9 +347,9 @@ function SearchContent({
         )}
       </div>
 
-      {/* Main Split: Sidebar Filters + Results Grid */}
+      {/* Main Split: Sticky Desktop Sidebar Filters + Results Grid */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
-        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3">
+        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1">
           <FilterSidebar
             draftFilters={draftFilters}
             onChange={setDraftFilters}
@@ -447,7 +447,7 @@ export default function SearchPage() {
     <AuthGuard allowedRoles={["customer"]}>
       <Suspense
         fallback={
-          <div className="mx-auto max-w-7xl px-4 py-10 text-sm text-espresso-muted">
+          <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 text-sm text-espresso-muted">
             Loading Stayora property search...
           </div>
         }

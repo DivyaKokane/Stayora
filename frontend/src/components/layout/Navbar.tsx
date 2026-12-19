@@ -17,6 +17,7 @@ import {
   MessageSquare,
   PlusCircle,
   Search,
+  Settings,
   User,
   Utensils,
   X,
@@ -45,6 +46,7 @@ export function Navbar() {
 
   const isProvider = currentUser?.role === "provider";
   const isAdmin = currentUser?.role === "admin";
+  const isLandingPage = pathname === "/";
 
   const customerNavLinks = [
     { href: "/explore", label: "Customer Home", icon: Compass },
@@ -65,19 +67,26 @@ export function Navbar() {
   const activeNavLinks = isProvider ? providerNavLinks : customerNavLinks;
 
   const homeHref = isProvider ? "/provider" : isAdmin ? "/admin" : "/";
+  const workspaceHref = isProvider
+    ? "/provider"
+    : isAdmin
+      ? "/admin"
+      : "/explore";
 
   return (
     <header className="sticky top-0 z-40 border-b border-beige bg-ivory/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <StayoraLogo href={homeHref} showTagline={!currentUser} />
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="shrink-0">
+          <StayoraLogo href={homeHref} showTagline={!currentUser || isLandingPage} />
+        </div>
 
-        {/* Unauthenticated Header */}
-        {!currentUser ? (
-          <div className="flex items-center gap-5">
-            {pathname === "/" && (
+        {/* Public / Landing Header (never shows app icons or role tabs on "/") */}
+        {!currentUser || isLandingPage ? (
+          <div className="flex items-center gap-5 shrink-0">
+            {isLandingPage && (
               <nav
                 aria-label="Landing sections"
-                className="hidden md:flex items-center gap-5 text-xs font-semibold uppercase tracking-wider text-espresso-muted"
+                className="hidden md:flex items-center gap-5 text-xs font-semibold uppercase tracking-wider text-espresso-muted whitespace-nowrap"
               >
                 <a href="#featured-homes" className="hover:text-navy transition-colors">
                   Explore
@@ -93,18 +102,35 @@ export function Navbar() {
                 </a>
               </nav>
             )}
-            {pathname !== "/role-selection" && pathname !== "/auth" && (
-              <Link href="/role-selection">
+            {currentUser ? (
+              <Link href={workspaceHref}>
                 <Button size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
-                  Login / Get Started
+                  {isAdmin
+                    ? "Admin Console"
+                    : isProvider
+                      ? "Provider Home"
+                      : "Open Dashboard"}
                 </Button>
               </Link>
+            ) : (
+              pathname !== "/role-selection" &&
+              pathname !== "/auth" &&
+              pathname !== "/admin-login" && (
+                <Link href="/role-selection">
+                  <Button size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                    Login / Get Started
+                  </Button>
+                </Link>
+              )
             )}
           </div>
         ) : (
           <>
             {/* Role-Specific Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-1" aria-label="Primary">
+            <nav
+              className="hidden lg:flex items-center gap-1 min-w-0"
+              aria-label="Primary"
+            >
               {!isAdmin &&
                 activeNavLinks.map((item) => {
                   const isActive =
@@ -117,7 +143,7 @@ export function Navbar() {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                        "whitespace-nowrap rounded-full px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors",
                         isActive
                           ? "bg-pure-white text-navy shadow-soft border border-beige"
                           : "text-espresso-muted hover:text-espresso hover:bg-beige/50"
@@ -131,7 +157,7 @@ export function Navbar() {
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="rounded-full bg-navy px-4 py-2 text-sm font-semibold text-pure-white"
+                  className="whitespace-nowrap rounded-full bg-navy px-4 py-2 text-sm font-semibold text-pure-white"
                 >
                   Admin Moderation
                 </Link>
@@ -139,7 +165,7 @@ export function Navbar() {
             </nav>
 
             {/* Right Utility Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {currentUser.role === "customer" && (
                 <Link
                   href="/favourites"
@@ -255,6 +281,20 @@ export function Navbar() {
               </div>
 
               {/* User Menu (No Public Admin Option) */}
+              <Link
+                href="/settings"
+                aria-label="Settings"
+                title="Settings"
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-full border transition-colors",
+                  pathname === "/settings"
+                    ? "border-navy bg-navy text-pure-white"
+                    : "border-beige bg-pure-white text-espresso hover:border-taupe"
+                )}
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+
               <div className="relative">
                 <button
                   type="button"
@@ -343,6 +383,15 @@ export function Navbar() {
                         </>
                       )}
 
+                      <Link
+                        href="/settings"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 font-medium text-espresso hover:bg-ivory"
+                      >
+                        <Settings className="h-3.5 w-3.5 text-terracotta" />
+                        <span>Settings</span>
+                      </Link>
+
                       <button
                         type="button"
                         onClick={() => {
@@ -380,7 +429,7 @@ export function Navbar() {
       </div>
 
       {/* Mobile Dropdown Navigation */}
-      {currentUser && !isAdmin && mobileMenuOpen && (
+      {currentUser && !isLandingPage && !isAdmin && mobileMenuOpen && (
         <div className="lg:hidden border-t border-beige bg-pure-white px-4 py-4 space-y-2">
           {activeNavLinks.map((item) => {
             const Icon = item.icon;
@@ -396,6 +445,14 @@ export function Navbar() {
               </Link>
             );
           })}
+          <Link
+            href="/settings"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-espresso hover:bg-ivory"
+          >
+            <Settings className="h-4 w-4 text-terracotta" />
+            <span>Settings</span>
+          </Link>
         </div>
       )}
     </header>

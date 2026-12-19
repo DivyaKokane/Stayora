@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Building2, MapPin, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Lock, MapPin, User } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -21,7 +21,7 @@ export default function RoleSelectionPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
@@ -136,6 +136,26 @@ export default function RoleSelectionPage() {
             Continue as Provider
           </Button>
         </Card>
+      </div>
+
+      {/* Discreet Restricted Single-Admin Secret Key Entry */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-beige bg-pure-white/85 px-5 py-3.5 text-xs shadow-soft">
+        <div className="flex items-center gap-2.5 text-espresso-muted">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ivory border border-beige text-navy">
+            <Lock className="h-3.5 w-3.5" />
+          </span>
+          <span>
+            <strong className="text-espresso">Authorized Single Admin?</strong>{" "}
+            Enter Stayora&apos;s moderation desk using the admin secret key.
+          </span>
+        </div>
+        <Link
+          href="/admin-login"
+          className="inline-flex items-center gap-1.5 rounded-full border border-navy/25 bg-ivory px-3.5 py-1.5 font-bold text-navy hover:bg-navy hover:text-pure-white transition-colors"
+        >
+          <span>Admin Secret Key Login</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
     </div>
   );

@@ -103,7 +103,7 @@ function CustomerDiscoveryContent() {
   const latestUnread = notifications.find((n) => !n.isRead) ?? notifications[0];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-10">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-10">
       {/* Greeting + Profile & Activity Header */}
       <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">

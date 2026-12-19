@@ -41,7 +41,7 @@ function ProviderEnquiriesContent() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-terracotta">
@@ -71,7 +71,7 @@ function ProviderEnquiriesContent() {
           </p>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
           {providerEnquiries.map((enq) => (
             <Card key={enq.id} elevated className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">

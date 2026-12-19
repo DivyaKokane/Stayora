@@ -10,6 +10,7 @@ import {
   PlusCircle,
   Power,
   Save,
+  Trash2,
 } from "lucide-react";
 import { stayoraApi } from "@/api/stayoraApi";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -21,8 +22,22 @@ import { Input, Select, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useStayora } from "@/hooks/useStayora";
 import { NAVI_MUMBAI_LOCALITIES } from "@/mock-data/locations";
-import type { ListingStatus, Property } from "@/types";
+import type { ListingStatus, OccupancyPreference, Property } from "@/types";
 import { cn, formatInr } from "@/utils/format";
+
+const EDIT_OCCUPANCY_OPTIONS: OccupancyPreference[] = [
+  "Male",
+  "Female",
+  "Family",
+  "Anyone",
+  "All",
+  "Students",
+  "Working Professionals",
+  "Students & Professionals",
+  "Boys Only",
+  "Girls Only",
+  "Co-ed",
+];
 
 const STATUS_FILTERS: Array<{ value: ListingStatus | "all"; label: string }> = [
   { value: "all", label: "All" },
@@ -36,17 +51,27 @@ const STATUS_FILTERS: Array<{ value: ListingStatus | "all"; label: string }> = [
 ];
 
 function MyPropertiesContent() {
-  const { providerProperties, updateProperty, pushToast } = useStayora();
+  const { providerProperties, updateProperty, deleteProperty, pushToast } =
+    useStayora();
   const [statusFilter, setStatusFilter] = useState<ListingStatus | "all">(
     "all"
   );
   const [editing, setEditing] = useState<Property | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Property | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [editTitle, setEditTitle] = useState("");
+  const [editAddress, setEditAddress] = useState("");
+  const [editStationName, setEditStationName] = useState("");
+  const [editStationDist, setEditStationDist] = useState("1.0");
+  const [editNoticeDays, setEditNoticeDays] = useState("30");
+  const [editLockInMonths, setEditLockInMonths] = useState("2");
   const [editLocality, setEditLocality] = useState("Kharghar");
   const [editRent, setEditRent] = useState("");
   const [editDeposit, setEditDeposit] = useState("");
   const [editBeds, setEditBeds] = useState("");
+  const [editOccupancy, setEditOccupancy] =
+    useState<OccupancyPreference>("Anyone");
   const [editAvailability, setEditAvailability] = useState<
     "immediate" | "within_15_days" | "next_month"
   >("immediate");
@@ -61,10 +86,18 @@ function MyPropertiesContent() {
   const openEditor = (prop: Property) => {
     setEditing(prop);
     setEditTitle(prop.title);
+    setEditAddress(prop.fullAddress);
+    setEditStationName(prop.nearbyPlaces[0]?.name || `${prop.locality} Station`);
+    setEditStationDist(
+      String(prop.nearbyPlaces[0]?.distanceKm ?? prop.distanceToHubKm ?? 1.0)
+    );
+    setEditNoticeDays(String(prop.noticePeriodDays));
+    setEditLockInMonths(String(prop.lockInMonths));
     setEditLocality(prop.locality);
     setEditRent(String(prop.monthlyRent));
     setEditDeposit(String(prop.securityDeposit));
     setEditBeds(String(prop.availableBeds));
+    setEditOccupancy(prop.occupancyPreference);
     setEditAvailability(prop.availabilityWindow);
     setEditDescription(prop.description);
   };
@@ -74,13 +107,28 @@ function MyPropertiesContent() {
     if (!editing) return;
     setSaving(true);
     try {
+      const distKm = Math.max(0.1, Number(editStationDist) || editing.distanceToHubKm);
+      const updatedStation = {
+        name: editStationName.trim() || `${editLocality} Station`,
+        type: (editing.nearbyPlaces[0]?.type ?? "Railway") as
+          | "Railway"
+          | "Metro",
+        distanceKm: Number(distKm.toFixed(1)),
+        walkMinutes: Math.max(2, Math.round(distKm * 11)),
+      };
       const updates: Partial<Property> = {
         title: editTitle.trim(),
+        fullAddress: editAddress.trim() || editing.fullAddress,
         locality: editLocality,
         monthlyRent: Number(editRent) || editing.monthlyRent,
         securityDeposit: Number(editDeposit) || editing.securityDeposit,
         availableBeds: Number(editBeds) || 0,
+        occupancyPreference: editOccupancy,
         availabilityWindow: editAvailability,
+        distanceToHubKm: Number(distKm.toFixed(1)),
+        nearbyPlaces: [updatedStation, ...editing.nearbyPlaces.slice(1)],
+        noticePeriodDays: Math.max(0, Number(editNoticeDays) || 30),
+        lockInMonths: Math.max(0, Number(editLockInMonths) || 0),
         availableFrom:
           editAvailability === "immediate"
             ? "Immediate"
@@ -110,8 +158,21 @@ function MyPropertiesContent() {
     );
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await stayoraApi.properties.remove(deleteTarget.id);
+      deleteProperty(deleteTarget.id);
+      pushToast(`Vacancy "${deleteTarget.title}" deleted.`, "info");
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-terracotta">
@@ -185,6 +246,7 @@ function MyPropertiesContent() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ListingStatusBadge status={prop.status} />
                       <Badge variant="beige">{prop.category}</Badge>
+                      <Badge variant="default">For: {prop.occupancyPreference}</Badge>
                       <Badge variant={available ? "success" : "default"}>
                         {available ? "Accepting Enquiries" : "Paused"}
                       </Badge>
@@ -230,6 +292,15 @@ function MyPropertiesContent() {
                     >
                       {available ? "Pause Availability" : "Mark Available"}
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeleteTarget(prop)}
+                      className="text-danger hover:bg-[#fbeceb]"
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    >
+                      Delete Vacancy
+                    </Button>
                   </div>
                   <Link href={`/properties/${prop.id}`}>
                     <Button
@@ -262,6 +333,32 @@ function MyPropertiesContent() {
             onChange={(e) => setEditTitle(e.target.value)}
             required
           />
+
+          <Input
+            id="edit-address"
+            label="Address & Landmark"
+            value={editAddress}
+            onChange={(e) => setEditAddress(e.target.value)}
+            required
+          />
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              id="edit-station"
+              label="Nearest Station / Metro"
+              value={editStationName}
+              onChange={(e) => setEditStationName(e.target.value)}
+            />
+            <Input
+              id="edit-station-dist"
+              type="number"
+              step="0.1"
+              min="0.1"
+              label="Station Distance (km)"
+              value={editStationDist}
+              onChange={(e) => setEditStationDist(e.target.value)}
+            />
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Select
@@ -296,6 +393,21 @@ function MyPropertiesContent() {
             </Select>
           </div>
 
+          <Select
+            id="edit-occupancy"
+            label="Vacancy Suitable For"
+            value={editOccupancy}
+            onChange={(e) =>
+              setEditOccupancy(e.target.value as OccupancyPreference)
+            }
+          >
+            {EDIT_OCCUPANCY_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </Select>
+
           <div className="grid gap-3 sm:grid-cols-3">
             <Input
               id="edit-rent"
@@ -323,6 +435,25 @@ function MyPropertiesContent() {
             />
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              id="edit-notice"
+              type="number"
+              min={0}
+              label="Notice Period (Days)"
+              value={editNoticeDays}
+              onChange={(e) => setEditNoticeDays(e.target.value)}
+            />
+            <Input
+              id="edit-lockin"
+              type="number"
+              min={0}
+              label="Lock-in Period (Months)"
+              value={editLockInMonths}
+              onChange={(e) => setEditLockInMonths(e.target.value)}
+            />
+          </div>
+
           <Textarea
             id="edit-desc"
             label="Description"
@@ -344,6 +475,40 @@ function MyPropertiesContent() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Vacancy Confirmation Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Vacancy"
+        subtitle={deleteTarget?.title}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-espresso-muted leading-relaxed">
+            Are you sure you want to permanently delete this vacancy in{" "}
+            <strong className="text-espresso">{deleteTarget?.locality}</strong>?
+            It will be removed from customer search and your listings.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleting}
+              onClick={handleConfirmDelete}
+              leftIcon={<Trash2 className="h-4 w-4" />}
+            >
+              Delete Vacancy
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

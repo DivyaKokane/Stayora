@@ -65,6 +65,11 @@ export type FoodAvailability =
   | "Not Available";
 
 export type OccupancyPreference =
+  | "Male"
+  | "Female"
+  | "Family"
+  | "Anyone"
+  | "All"
   | "Students"
   | "Working Professionals"
   | "Students & Professionals"

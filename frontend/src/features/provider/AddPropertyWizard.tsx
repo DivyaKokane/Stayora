@@ -31,8 +31,10 @@ import {
   type NaviMumbaiLocality,
 } from "@/mock-data/locations";
 import type {
+  AdditionalCharge,
   FoodAvailability,
   FurnishedStatus,
+  NearbyPlace,
   OccupancyPreference,
   PhotoCaptureMetadata,
   Property,
@@ -59,8 +61,45 @@ const SHARING_CHOICES: RoomSharingType[] = [
   "2 BHK",
 ];
 
+const VACANCY_FOR_CHOICES: OccupancyPreference[] = [
+  "Male",
+  "Female",
+  "Family",
+  "Anyone",
+  "All",
+  "Students",
+  "Working Professionals",
+  "Students & Professionals",
+];
+
+const STATION_PRESETS_BY_LOCALITY: Record<NaviMumbaiLocality, string[]> = {
+  Kharghar: [
+    "Kharghar Railway Station",
+    "Belpada Metro Station",
+    "Utsav Chowk Metro Station",
+    "Central Park Metro Station",
+  ],
+  Belapur: [
+    "CBD Belapur Railway Station",
+    "Belapur Terminal Metro",
+    "Seawoods Grand Central",
+  ],
+  Kamothe: ["Mansarovar Railway Station", "Khandeshwar Railway Station"],
+  Panvel: ["Panvel Railway Junction", "Khandeshwar Railway Station"],
+};
+
+const NEARBY_TYPE_OPTIONS: NearbyPlace["type"][] = [
+  "College",
+  "Tech Park",
+  "Bus Stop",
+  "Hospital",
+  "Grocery",
+  "Metro",
+  "Railway",
+];
+
 export function AddPropertyWizard() {
-  const { currentUser, addProperty, pushToast } = useStayora();
+  const { currentUser, addProperty, deleteProperty, pushToast } = useStayora();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +128,7 @@ export function AddPropertyWizard() {
     "Double",
   ]);
   const [occupancyPreference, setOccupancyPreference] =
-    useState<OccupancyPreference>("Students & Professionals");
+    useState<OccupancyPreference>("Anyone");
   const [foodAvailability, setFoodAvailability] =
     useState<FoodAvailability>("Included in Rent");
   const [amenities, setAmenities] = useState<string[]>([
@@ -105,6 +144,30 @@ export function AddPropertyWizard() {
   const [availabilityWindow, setAvailabilityWindow] = useState<
     "immediate" | "within_15_days" | "next_month"
   >("immediate");
+
+  // Step 2 — Landmarks, Nearest Station & Essential Terms
+  const [landmark, setLandmark] = useState("");
+  const [stationName, setStationName] = useState(
+    "Kharghar Railway Station"
+  );
+  const [stationType, setStationType] = useState<"Railway" | "Metro">(
+    "Railway"
+  );
+  const [stationDistanceKm, setStationDistanceKm] = useState("1.0");
+  const [stationWalkMin, setStationWalkMin] = useState("10");
+  const [extraNearbyPlaces, setExtraNearbyPlaces] = useState<NearbyPlace[]>([]);
+  const [newPlaceName, setNewPlaceName] = useState("");
+  const [newPlaceType, setNewPlaceType] =
+    useState<NearbyPlace["type"]>("College");
+  const [newPlaceDistance, setNewPlaceDistance] = useState("1.2");
+
+  const [noticePeriodDays, setNoticePeriodDays] = useState("30");
+  const [lockInMonths, setLockInMonths] = useState("2");
+  const [electricityBilling, setElectricityBilling] = useState<
+    "included" | "meter" | "fixed"
+  >("meter");
+  const [electricityFixedInr, setElectricityFixedInr] = useState("800");
+  const [agreementChargeInr, setAgreementChargeInr] = useState("0");
 
   // Step 3 & 4 (Photos + GPS + Timestamp)
   const [photos, setPhotos] = useState<PhotoCaptureMetadata[]>([]);
@@ -139,6 +202,22 @@ export function AddPropertyWizard() {
     setNewRule("");
   };
 
+  const addNearbyLandmark = () => {
+    const name = newPlaceName.trim();
+    if (!name) return;
+    const dist = Math.max(0.1, Number(newPlaceDistance) || 1.0);
+    setExtraNearbyPlaces((prev) => [
+      ...prev,
+      {
+        name,
+        type: newPlaceType,
+        distanceKm: Number(dist.toFixed(1)),
+        walkMinutes: Math.max(2, Math.round(dist * 11)),
+      },
+    ]);
+    setNewPlaceName("");
+  };
+
   const validateCurrentStep = (): boolean => {
     setError(null);
 
@@ -149,6 +228,10 @@ export function AddPropertyWizard() {
       }
       if (fullAddress.trim().length < 3) {
         setError("Please enter the property address.");
+        return false;
+      }
+      if (stationName.trim().length < 2) {
+        setError("Please enter the nearest railway or metro station.");
         return false;
       }
       if (Number(monthlyRent) < 1000) {
@@ -181,6 +264,69 @@ export function AddPropertyWizard() {
     setIsSubmitting(true);
     try {
       const maint = Number(maintenanceCharge) || 0;
+      const stationDist = Math.max(0.1, Number(stationDistanceKm) || 1.0);
+      const walkMins = Math.max(1, Number(stationWalkMin) || Math.round(stationDist * 11));
+
+      const additionalCharges: AdditionalCharge[] = [];
+      if (maint > 0) {
+        additionalCharges.push({
+          label: "Monthly Maintenance",
+          amountInr: maint,
+          frequency: "Monthly",
+        });
+      }
+      if (electricityBilling === "meter") {
+        additionalCharges.push({
+          label: "Electricity (Sub-meter)",
+          amountInr: 0,
+          frequency: "As per meter",
+        });
+      } else if (electricityBilling === "fixed") {
+        additionalCharges.push({
+          label: "Electricity (Fixed)",
+          amountInr: Number(electricityFixedInr) || 0,
+          frequency: "Monthly",
+        });
+      } else {
+        additionalCharges.push({
+          label: "Electricity Bill",
+          amountInr: 0,
+          frequency: "Monthly",
+        });
+      }
+      const agreementAmt = Number(agreementChargeInr) || 0;
+      if (agreementAmt > 0) {
+        additionalCharges.push({
+          label: "Agreement / Onboarding Fee",
+          amountInr: agreementAmt,
+          frequency: "One-time",
+        });
+      }
+
+      const nearbyPlaces: NearbyPlace[] = [
+        {
+          name: stationName.trim(),
+          type: stationType,
+          distanceKm: Number(stationDist.toFixed(1)),
+          walkMinutes: walkMins,
+        },
+        ...(landmark.trim()
+          ? [
+              {
+                name: landmark.trim(),
+                type: "Bus Stop" as const,
+                distanceKm: 0.2,
+                walkMinutes: 3,
+              },
+            ]
+          : []),
+        ...extraNearbyPlaces,
+      ];
+
+      const formattedAddress = landmark.trim()
+        ? `${fullAddress.trim()} (Near ${landmark.trim()})`
+        : fullAddress.trim();
+
       const providerType =
         currentUser.providerSubtype === "BROKER"
           ? "Property Broker"
@@ -192,20 +338,11 @@ export function AddPropertyWizard() {
           category,
           city: SUPPORTED_CITY,
           locality,
-          fullAddress: fullAddress.trim(),
+          fullAddress: formattedAddress,
           monthlyRent: Number(monthlyRent),
           securityDeposit: Number(securityDeposit) || 0,
           maintenanceCharge: maint,
-          additionalCharges:
-            maint > 0
-              ? [
-                  {
-                    label: "Monthly Maintenance",
-                    amountInr: maint,
-                    frequency: "Monthly",
-                  },
-                ]
-              : [],
+          additionalCharges,
           totalRooms: Number(totalRooms) || 1,
           roomSharing,
           availableBeds: Number(availableBeds) || 1,
@@ -217,14 +354,8 @@ export function AddPropertyWizard() {
           description: description.trim(),
           photos,
           video,
-          nearbyPlaces: [
-            {
-              name: `${locality} Transit / Station Hub`,
-              type: "Railway",
-              distanceKm: 1.1,
-            },
-          ],
-          distanceToHubKm: 1.1,
+          nearbyPlaces,
+          distanceToHubKm: Number(stationDist.toFixed(1)),
           availableFrom:
             availabilityWindow === "immediate"
               ? "Immediate"
@@ -232,8 +363,8 @@ export function AddPropertyWizard() {
                 ? "Within 15 Days"
                 : "Next Month",
           availabilityWindow,
-          noticePeriodDays: 30,
-          lockInMonths: 2,
+          noticePeriodDays: Math.max(0, Number(noticePeriodDays) || 30),
+          lockInMonths: Math.max(0, Number(lockInMonths) || 0),
           providerType,
         },
         currentUser
@@ -283,6 +414,21 @@ export function AddPropertyWizard() {
                 Provider Home
               </Button>
             </Link>
+            <Button
+              type="button"
+              variant="danger"
+              size="lg"
+              leftIcon={<Trash2 className="h-4 w-4" />}
+              onClick={async () => {
+                await stayoraApi.properties.remove(submittedProperty.id);
+                deleteProperty(submittedProperty.id);
+                setSubmittedProperty(null);
+                setStepIndex(0);
+                pushToast("Vacancy deleted from your listings.", "info");
+              }}
+            >
+              Delete Vacancy
+            </Button>
           </div>
         </Card>
       </div>
@@ -409,9 +555,12 @@ export function AddPropertyWizard() {
                 id="wiz-locality"
                 label="Navi Mumbai Locality *"
                 value={locality}
-                onChange={(e) =>
-                  setLocality(e.target.value as NaviMumbaiLocality)
-                }
+                onChange={(e) => {
+                  const nextLoc = e.target.value as NaviMumbaiLocality;
+                  setLocality(nextLoc);
+                  const firstPreset = STATION_PRESETS_BY_LOCALITY[nextLoc]?.[0];
+                  if (firstPreset) setStationName(firstPreset);
+                }}
               >
                 {NAVI_MUMBAI_LOCALITIES.map((loc) => (
                   <option key={loc} value={loc}>
@@ -421,18 +570,199 @@ export function AddPropertyWizard() {
               </Select>
             </div>
 
-            <Input
-              id="wiz-address"
-              label="Complete Address *"
-              placeholder="Plot / Building Name, Sector, Landmark, Navi Mumbai PIN"
-              value={fullAddress}
-              onChange={(e) => {
-                setFullAddress(e.target.value);
-                if (error) setError(null);
-              }}
-              leftAdornment={<MapPin className="h-4 w-4" />}
-              required
-            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="wiz-address"
+                label="Complete Address *"
+                placeholder="Plot / Building Name, Sector, Navi Mumbai PIN"
+                value={fullAddress}
+                onChange={(e) => {
+                  setFullAddress(e.target.value);
+                  if (error) setError(null);
+                }}
+                leftAdornment={<MapPin className="h-4 w-4" />}
+                required
+              />
+
+              <Input
+                id="wiz-landmark"
+                label="Nearby Landmark / Main Road"
+                placeholder="e.g., Opposite Utsav Chowk / Near Little World Mall"
+                value={landmark}
+                onChange={(e) => setLandmark(e.target.value)}
+              />
+            </div>
+
+            {/* Nearest Station & Nearby Places */}
+            <div className="rounded-3xl border border-beige bg-ivory p-4 sm:p-5 space-y-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-espresso">
+                  Nearest Station &amp; Commute Details *
+                </p>
+                <p className="text-[11px] text-espresso-muted">
+                  Help students &amp; professionals gauge daily station and campus travel time.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {STATION_PRESETS_BY_LOCALITY[locality].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setStationName(preset);
+                      setStationType(
+                        preset.toLowerCase().includes("metro")
+                          ? "Metro"
+                          : "Railway"
+                      );
+                    }}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
+                      stationName === preset
+                        ? "bg-navy text-pure-white"
+                        : "border border-beige bg-pure-white text-espresso hover:border-taupe"
+                    )}
+                  >
+                    + {preset}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-5">
+                  <Input
+                    id="wiz-station-name"
+                    label="Nearest Railway / Metro Station *"
+                    placeholder="e.g., Kharghar Railway Station"
+                    value={stationName}
+                    onChange={(e) => {
+                      setStationName(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <Select
+                    id="wiz-station-type"
+                    label="Station Type"
+                    value={stationType}
+                    onChange={(e) =>
+                      setStationType(e.target.value as "Railway" | "Metro")
+                    }
+                  >
+                    <option value="Railway">Railway</option>
+                    <option value="Metro">Metro</option>
+                  </Select>
+                </div>
+                <div className="sm:col-span-2">
+                  <Input
+                    id="wiz-station-dist"
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    label="Dist (km)"
+                    value={stationDistanceKm}
+                    onChange={(e) => setStationDistanceKm(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Input
+                    id="wiz-station-walk"
+                    type="number"
+                    min="1"
+                    label="Walk (min)"
+                    value={stationWalkMin}
+                    onChange={(e) => setStationWalkMin(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Additional Landmarks / Colleges / Tech Parks */}
+              <div className="space-y-2 border-t border-beige pt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-espresso-muted">
+                  Other Nearby Landmarks (Colleges, Bus Stops, Hospitals, Markets)
+                </p>
+                <div className="grid gap-2 sm:grid-cols-12 items-end">
+                  <div className="sm:col-span-5">
+                    <Input
+                      id="wiz-extra-place"
+                      placeholder="e.g., NIFT Campus / MGM Hospital / D-Mart"
+                      value={newPlaceName}
+                      onChange={(e) => setNewPlaceName(e.target.value)}
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <Select
+                      id="wiz-extra-type"
+                      value={newPlaceType}
+                      onChange={(e) =>
+                        setNewPlaceType(e.target.value as NearbyPlace["type"])
+                      }
+                    >
+                      {NEARBY_TYPE_OPTIONS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      id="wiz-extra-dist"
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      placeholder="km"
+                      value={newPlaceDistance}
+                      onChange={(e) => setNewPlaceDistance(e.target.value)}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={addNearbyLandmark}
+                      leftIcon={<Plus className="h-4 w-4" />}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                </div>
+
+                {extraNearbyPlaces.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {extraNearbyPlaces.map((place, idx) => (
+                      <span
+                        key={`${place.type}-${place.name}-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-beige bg-pure-white px-3 py-1 text-xs text-espresso"
+                      >
+                        <span className="font-bold text-terracotta">
+                          {place.type}:
+                        </span>
+                        <span>
+                          {place.name} ({place.distanceKm} km)
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Remove landmark"
+                          onClick={() =>
+                            setExtraNearbyPlaces((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="text-espresso-muted hover:text-danger cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
               <Input
@@ -463,6 +793,59 @@ export function AddPropertyWizard() {
                 onChange={(e) => setMaintenanceCharge(e.target.value)}
                 min={0}
               />
+            </div>
+
+            {/* Rental Terms & Utility Charges */}
+            <div className="grid gap-4 sm:grid-cols-4">
+              <Input
+                id="wiz-notice"
+                type="number"
+                label="Notice Period (Days)"
+                value={noticePeriodDays}
+                onChange={(e) => setNoticePeriodDays(e.target.value)}
+                min={0}
+              />
+              <Input
+                id="wiz-lockin"
+                type="number"
+                label="Lock-in Period (Months)"
+                value={lockInMonths}
+                onChange={(e) => setLockInMonths(e.target.value)}
+                min={0}
+              />
+              <Select
+                id="wiz-electricity"
+                label="Electricity Billing"
+                value={electricityBilling}
+                onChange={(e) =>
+                  setElectricityBilling(
+                    e.target.value as "included" | "meter" | "fixed"
+                  )
+                }
+              >
+                <option value="meter">As per Sub-meter</option>
+                <option value="included">Included in Rent</option>
+                <option value="fixed">Fixed Monthly</option>
+              </Select>
+              {electricityBilling === "fixed" ? (
+                <Input
+                  id="wiz-elec-amt"
+                  type="number"
+                  label="Electricity (INR/mo)"
+                  value={electricityFixedInr}
+                  onChange={(e) => setElectricityFixedInr(e.target.value)}
+                  min={0}
+                />
+              ) : (
+                <Input
+                  id="wiz-agreement"
+                  type="number"
+                  label="One-Time Agreement (INR)"
+                  value={agreementChargeInr}
+                  onChange={(e) => setAgreementChargeInr(e.target.value)}
+                  min={0}
+                />
+              )}
             </div>
 
             <Textarea
@@ -511,27 +894,7 @@ export function AddPropertyWizard() {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Select
-                id="wiz-occupancy"
-                label="Occupancy Preference"
-                value={occupancyPreference}
-                onChange={(e) =>
-                  setOccupancyPreference(e.target.value as OccupancyPreference)
-                }
-              >
-                <option value="Students & Professionals">
-                  Students &amp; Professionals
-                </option>
-                <option value="Students">Students</option>
-                <option value="Working Professionals">
-                  Working Professionals
-                </option>
-                <option value="Boys Only">Boys Only</option>
-                <option value="Girls Only">Girls Only</option>
-                <option value="Co-ed">Co-ed</option>
-              </Select>
-
+            <div className="grid gap-4 sm:grid-cols-2">
               <Select
                 id="wiz-food"
                 label="Food Availability"
@@ -565,6 +928,34 @@ export function AddPropertyWizard() {
                 <option value="within_15_days">Within 15 Days</option>
                 <option value="next_month">Next Month</option>
               </Select>
+            </div>
+
+            {/* Vacancy Suitable For: Male / Female / Family / Anyone / All */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-espresso-muted">
+                Vacancy Suitable For (Male / Female / Family / Anyone / All) *
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {VACANCY_FOR_CHOICES.map((opt) => {
+                  const active = occupancyPreference === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setOccupancyPreference(opt)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer",
+                        active
+                          ? "bg-navy text-pure-white shadow-sm"
+                          : "border border-beige bg-ivory text-espresso hover:border-taupe"
+                      )}
+                    >
+                      {active && <Check className="h-3 w-3" />}
+                      <span>{opt}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Room Sharing Arrangements */}
@@ -724,12 +1115,19 @@ export function AddPropertyWizard() {
             <div className="rounded-3xl border border-beige bg-ivory p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <Badge variant="navy">{category}</Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="navy">{category}</Badge>
+                    <Badge variant="terracotta">
+                      For: {occupancyPreference}
+                    </Badge>
+                  </div>
                   <h3 className="text-xl font-extrabold text-espresso mt-1.5">
                     {title}
                   </h3>
                   <p className="text-xs text-espresso-muted">
-                    {fullAddress} • {locality}, {SUPPORTED_CITY}
+                    {fullAddress}
+                    {landmark.trim() ? ` (Near ${landmark.trim()})` : ""} •{" "}
+                    {locality}, {SUPPORTED_CITY}
                   </p>
                 </div>
                 <div className="text-right tabular-nums">
@@ -740,6 +1138,31 @@ export function AddPropertyWizard() {
                     Deposit {formatInr(Number(securityDeposit) || 0)} • Maint{" "}
                     {formatInr(Number(maintenanceCharge) || 0)}
                   </p>
+                </div>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-3 rounded-2xl border border-beige bg-pure-white p-3 text-xs">
+                <div>
+                  <span className="text-espresso-muted">Nearest Station: </span>
+                  <strong className="text-espresso">
+                    {stationName} ({stationDistanceKm} km)
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-espresso-muted">Notice / Lock-in: </span>
+                  <strong className="text-espresso">
+                    {noticePeriodDays} days • {lockInMonths} mo
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-espresso-muted">Electricity: </span>
+                  <strong className="text-espresso">
+                    {electricityBilling === "included"
+                      ? "Included"
+                      : electricityBilling === "fixed"
+                        ? `${formatInr(Number(electricityFixedInr) || 0)}/mo`
+                        : "As per meter"}
+                  </strong>
                 </div>
               </div>
 

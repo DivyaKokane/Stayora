@@ -72,7 +72,7 @@ function ProviderVisitsContent() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-terracotta">
@@ -101,7 +101,7 @@ function ProviderVisitsContent() {
           </p>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
           {providerVisits.map((visit) => {
             const meta = VISIT_STATUS_BADGE[visit.status];
             return (

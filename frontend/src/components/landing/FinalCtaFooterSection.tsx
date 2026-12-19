@@ -177,6 +177,11 @@ export function FinalCtaFooterSection() {
                 <li>Listing Transparency Policy</li>
                 <li>Privacy &amp; Data Notice</li>
                 <li>Terms of Prototype Use</li>
+                <li>
+                  <Link href="/admin-login" className="hover:text-navy">
+                    Admin Portal
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
